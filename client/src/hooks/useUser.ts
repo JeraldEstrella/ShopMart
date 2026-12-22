@@ -1,13 +1,15 @@
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { queryClient } from '../lib/query.Client';
-import userService from '../services/user.service';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { queryClient } from '../main';
+import userService from '../services/UserService';
 import type { UserData } from '../types/user.types';
 
-export function useUser(id?: string) {
+export function useUser(id: string) {
   return useQuery({
     queryKey: ['user', id],
-    queryFn: () => userService.getUser(id!),
+    queryFn: () => userService.getUser(id),
     enabled: !!id,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000,
   });
 }
 
@@ -15,10 +17,8 @@ export function useUpdateUser() {
   return useMutation({
     mutationFn: (userData: UserData) => userService.updateUser(userData),
 
-    onSuccess: (_, data) => {
-      queryClient.invalidateQueries({
-        queryKey: ['user', data.id],
-      });
+    onSuccess: (updatedUser) => {
+      queryClient.setQueryData(['user', updatedUser.id], updatedUser);
     },
   });
 }

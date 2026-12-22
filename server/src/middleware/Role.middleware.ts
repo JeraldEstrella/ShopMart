@@ -1,54 +1,48 @@
-import { Response, NextFunction } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { pool } from '../config/pg';
-import type { UserRequest } from './Auth.middleware';
 
 export async function RequireMerchant(
-  req: UserRequest,
+  req: Request,
   res: Response,
   next: NextFunction
 ) {
   try {
+    // RequireAuth must run first
     if (!req.user) {
       return res.status(401).json({
         message: 'Unauthorized',
       });
     }
 
-    // Already verified as merchant
-    if (req.user.role === 'merchant') {
-      return next();
-    }
-
-    // Role is not available, check database
+    // Check if authenticated user owns a merchant account
     const result = await pool.query(
       `
-      SELECT role
-      FROM users
-      WHERE id = $1
+      SELECT
+        id,
+        owner_id,
+        name,
+        description,
+        logo_url
+      FROM merchants
+      WHERE owner_id = $1
       `,
       [req.user.id]
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({
-        message: 'User not found',
-      });
-    }
-
-    const role = result.rows[0].role;
-
-    if (role !== 'merchant') {
       return res.status(403).json({
         message: 'Merchant access required',
       });
     }
 
-    // Store verified role for the rest of this request
-    req.user.role = role;
+    const merchant = result.rows[0];
+
+    // Attach merchant information to the request
+    req.user.storeId = merchant.id;
 
     return next();
   } catch (error) {
-    console.error(error);
+    console.error('RequireMerchant error:', error);
 
     return res.status(500).json({
       message: 'Internal server error',

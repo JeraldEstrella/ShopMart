@@ -5,10 +5,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { queryClient } from '../lib/query.Client';
+
+import { queryClient } from '../main';
 import { supabase } from '../config/Supabase';
-import authService from '../services/auth.service';
-import userService from '../services/user.service';
+import authService from '../services/AuthService';
+import userService from '../services/UserService';
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -30,6 +31,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [isDarkmode, setDarkMode] = useState(false);
 
+  // ✅ sync data-theme whenever isDarkmode changes
+  useEffect(() => {
+    document.documentElement.setAttribute(
+      'data-theme',
+      isDarkmode ? 'dark' : 'light'
+    );
+  }, [isDarkmode]);
+
   useEffect(() => {
     const handleSession = async () => {
       try {
@@ -38,42 +47,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } = await supabase.auth.getSession();
 
         setAuth({
-          isAuthenticated: true,
+          isAuthenticated: !!session,
           isLoading: false,
         });
 
-        // Send token to backend and prefetch the userInfo
         if (session) {
-          await authService.storeToken(session);
-
-          queryClient.prefetchQuery({
+          // ✅ Updated to use the modern unified query syntax
+          await queryClient.query({
             queryKey: ['user', session.user.id],
             queryFn: () => userService.getUser(session.user.id),
+            staleTime: 'static',
           });
         }
       } catch (error) {
         console.error(error);
+
+        setAuth({
+          isAuthenticated: false,
+          isLoading: false,
+        });
       }
     };
 
     handleSession();
 
-    //on signOut or signIn store the token in backend then prefetch the user data
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       try {
-        setAuth({
-          isAuthenticated: true,
-          isLoading: false,
-        });
+        if (event === 'SIGNED_IN' && session) {
+          setAuth({
+            isAuthenticated: true,
+            isLoading: false,
+          });
 
-        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
           await authService.storeToken(session);
 
-          queryClient.prefetchQuery({
+          await queryClient.query({
             queryKey: ['user', session.user.id],
             queryFn: () => userService.getUser(session.user.id),
+            staleTime: 'static',
           });
         }
 
@@ -88,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
         }
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     });
 

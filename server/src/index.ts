@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 
 import { RequireAuth } from './middleware/Auth.middleware';
 import { RequireMerchant } from './middleware/Role.middleware';
+import { redisClient } from './config/caching';
 
 import storeRoute from './route/store.route';
 import userRouter from './route/user.route';
@@ -26,6 +27,15 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 app.use(helmet());
+
+redisClient
+  .connect()
+  .then(() => {
+    console.log('Redis connected');
+  })
+  .catch((error) => {
+    console.error('Redis connection failed:', error);
+  });
 
 // =======================
 // PUBLIC

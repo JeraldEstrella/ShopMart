@@ -2,13 +2,13 @@ import { Router } from 'express';
 import {
   getCurrentUser,
   updateUserProfile,
-} from '../controller/user.controller';
+} from '../controller/UserController';
 
 const userRouter = Router();
 
 // /api/users/me
-userRouter.get('/me:id', getCurrentUser);
+userRouter.get('/me/:id', getCurrentUser);
 // /api/users/me
-userRouter.patch('/me:id', updateUserProfile);
+userRouter.patch('/me/:id', updateUserProfile);
 
 export default userRouter;

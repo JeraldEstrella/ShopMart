@@ -2,7 +2,7 @@ import { Router } from 'express';
 import {
   addProductController,
   updateProductController,
-} from '../controller/store.controller';
+} from '../controller/StoreController';
 import { upload } from '../middleware/Multer';
 
 const storeRoute = Router();

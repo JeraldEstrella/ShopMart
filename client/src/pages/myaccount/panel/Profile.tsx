@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Camera, Eye, EyeOff, Info } from 'lucide-react';
-import CheckNumber from '../../../utils/checkNumber';
+import CheckNumber from '../../../utils/CheckPhoneNumber';
 import type { UserData } from '../../../types/user.types';
 
 const exampleUserData: UserData = {

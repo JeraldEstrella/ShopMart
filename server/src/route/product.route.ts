@@ -1,9 +1,14 @@
 import { Router } from 'express';
-import { getallProduct, getProduct } from '../controller/product.controller';
+import {
+  getAllCategories,
+  getallProduct,
+  getProduct,
+} from '../controller/ProductController';
 
 const productRouter = Router();
 
-productRouter.get('/products', getallProduct);
-productRouter.get('/products/:id', getProduct);
+productRouter.get('/', getallProduct);
+productRouter.get('/categories', getAllCategories);
+productRouter.get('/:id', getProduct);
 
 export default productRouter;

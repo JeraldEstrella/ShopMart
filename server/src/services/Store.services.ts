@@ -18,6 +18,8 @@ export async function createProduct(
 ): Promise<NewProduct> {
   const client = await pool.connect();
 
+  console.log('hit');
+
   try {
     await client.query('BEGIN');
 
@@ -82,7 +84,7 @@ export async function createProduct(
               sku,
               size,
               color,
-              price,
+              price,  
               stock
             `,
             [productId, sku, v.size, v.color, v.price, v.stock]

@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { storeToken } from '../controller/auth.controller';
+import { refreshToken, storeToken } from '../controller/AuthController';
 
 const authRouter = Router();
 
-authRouter.put('/store', storeToken);
+authRouter.put('/store-token', storeToken);
+authRouter.put('/refresh-token', refreshToken);
 
 export default authRouter;
