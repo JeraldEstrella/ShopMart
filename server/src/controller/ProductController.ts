@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { APIResponse, APIError } from '../types/types';
-import { redisClient } from '../config/caching';
+import { cacheService } from '../services/cache.service';
 
 import {
   getAllProducts,
@@ -29,16 +29,18 @@ export async function getallProduct(
   res: Response<APIResponse<ProductData[]> | APIError>
 ) {
   try {
-    const cache = await redisClient.get('all_products');
+    const cache = await cacheService.get<ProductData[]>('all_products');
 
     if (cache) {
       return res.status(200).json({
-        data: JSON.parse(cache),
+        data: cache,
         message: 'Successfully returned all products from cache',
       });
     }
 
     const data = await getAllProducts();
+
+    await cacheService.set('all_products', data);
 
     return res.status(200).json({
       data: data,
@@ -63,16 +65,18 @@ export async function getProduct(
       throw new Error('ProductId is required');
     }
 
-    const cache = await redisClient.get(`getProduct::${productId}`);
+    const cache = await cacheService.get<ProductData>(`getProduct::${productId}`);
 
     if (cache) {
       return res.status(200).json({
-        data: JSON.parse(cache),
+        data: cache,
         message: 'Successfully returned product from cache',
       });
     }
 
     const data = await getProductById(productId);
+
+    await cacheService.set(`getProduct::${productId}`, data);
 
     return res.status(200).json({
       data: data,
@@ -91,12 +95,11 @@ export async function getAllCategories(
   res: Response<APIResponse<CategoryData[]> | APIError>
 ) {
   try {
-    console.log('get categories hit');
-    const cache = await redisClient.get('all_categories');
+    const cache = await cacheService.get<CategoryData[]>('all_categories');
 
     if (cache) {
       return res.status(200).json({
-        data: JSON.parse(cache),
+        data: cache,
         message: 'Successfully returned categories from cache',
       });
     }
@@ -104,7 +107,7 @@ export async function getAllCategories(
     const data = await getCategories();
 
     if (data) {
-      await redisClient.set('all_categories', JSON.stringify(data));
+      await cacheService.set('all_categories', data);
     }
 
     return res.status(200).json({
